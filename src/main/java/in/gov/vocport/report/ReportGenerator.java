@@ -34,7 +34,7 @@ public class ReportGenerator {
     private final DataSource primary;
     private final ExportReport exportReport;
     private final GenericProcedureRepository genericProcedureRepository;
-    private static final Map<String, String> whiteList = Map.ofEntries(Map.entry("sample", "sample"));
+    private static final Map<String, String> whiteList = Map.ofEntries(Map.entry("DPE_Service_Charge_Collection_PDF.jrxml", "DPE_Ser_Chg_Collec_PDF_subreport1.jrxml"));
 
 
 //    private static final Map<String, String> moduleNameWithReportName = Map.ofEntries(Map.entry("Direct Port Entry Service Charges-Add", "DPE_Bill_PDF.jrxml"));
