@@ -23,6 +23,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.*;
@@ -48,30 +51,59 @@ public class ReportGenerator {
             getAllParameter(parameters, jsonObject);
 
             if (whiteList.containsKey(reportName)) {
-                // Get the subreport directory path using ClassLoader
-                ClassLoader classLoader = getClass().getClassLoader();
-                URL subReportUrl = classLoader.getResource("xsd/".concat(whiteList.get(reportName)));
-                if (subReportUrl == null) {
-                    throw new ReportGenerationException("Subreport file not found.");
+
+
+                String resourcePath = "/xsd/" + whiteList.get(reportName);
+
+                try (InputStream inputStream =
+                             getClass().getResourceAsStream(resourcePath)) {
+
+                    if (inputStream == null) {
+                        throw new ReportGenerationException("Subreport not found.");
+                    }
+
+                    Path tempFile = Files.createTempFile(
+                            "jasper-subreport-", ".jasper"
+                    );
+
+                    Files.copy(inputStream, tempFile,
+                            StandardCopyOption.REPLACE_EXISTING);
+
+                    tempFile.toFile().deleteOnExit();
+
+                    parameters.put("SUBREPORT_DIR",
+                            tempFile.getParent().toString() + File.separator);
+
+                    parameters.put("REPORT_CONNECTION", connection);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
                 }
 
-                // Convert URL to File
-                File subReportJrxmlFile = new File(subReportUrl.toURI());
-                String subReportJrxmlPath = subReportJrxmlFile.getAbsolutePath();
 
-                // Compile the subreport if necessary (from .jrxml to .jasper)
-                String subReportJasperPath = subReportJrxmlPath.replace(".jrxml", ".jasper");
-
-                // Check if the compiled .jasper file exists, otherwise compile it
-                File subJasperFile = new File(subReportJasperPath);
-                if (!subJasperFile.exists()) {
-                    JasperCompileManager.compileReportToFile(subReportJrxmlPath, subReportJasperPath);
-                }
-
-                // Set the subreport and other parameters
-                String subReportDir = subJasperFile.getParent();
-                parameters.put("SUBREPORT_DIR", subReportDir.concat("/"));
-                parameters.put("REPORT_CONNECTION", connection);
+//                // Get the subreport directory path using ClassLoader
+//                ClassLoader classLoader = getClass().getClassLoader();
+//                URL subReportUrl = classLoader.getResource("xsd/".concat(whiteList.get(reportName)));
+//                if (subReportUrl == null) {
+//                    throw new ReportGenerationException("Subreport file not found.");
+//                }
+//
+//                // Convert URL to File
+//                File subReportJrxmlFile = new File(subReportUrl.toURI());
+//                String subReportJrxmlPath = subReportJrxmlFile.getAbsolutePath();
+//
+//                // Compile the subreport if necessary (from .jrxml to .jasper)
+//                String subReportJasperPath = subReportJrxmlPath.replace(".jrxml", ".jasper");
+//
+//                // Check if the compiled .jasper file exists, otherwise compile it
+//                File subJasperFile = new File(subReportJasperPath);
+//                if (!subJasperFile.exists()) {
+//                    JasperCompileManager.compileReportToFile(subReportJrxmlPath, subReportJasperPath);
+//                }
+//
+//                // Set the subreport and other parameters
+//                String subReportDir = subJasperFile.getParent();
+//                parameters.put("SUBREPORT_DIR", subReportDir.concat("/"));
+//                parameters.put("REPORT_CONNECTION", connection);
             }
             String newReportName = reportName.replace(".jrxml", ".jasper");
 //            String path = ResourceUtils.getFile("classpath:xsd/".concat(newReportName)).getAbsolutePath();
@@ -117,8 +149,6 @@ public class ReportGenerator {
             }
         } catch (JRException exception) {
             throw new ReportGenerationException(exception.getMessage());
-        } catch (URISyntaxException e) {
-            throw new RuntimeException(e);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         } catch (JSONException e) {
