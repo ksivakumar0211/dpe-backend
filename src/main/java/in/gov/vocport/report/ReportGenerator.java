@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import net.sf.jasperreports.engine.*;
 import net.sf.jasperreports.engine.util.JRLoader;
+import net.sf.jasperreports.engine.util.JRSaver;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -62,19 +63,31 @@ public class ReportGenerator {
                         throw new ReportGenerationException("Subreport not found.");
                     }
 
-                    Path tempFile = Files.createTempFile(
-                            "jasper-subreport-", ".jasper"
+                    // Compile JRXML into JasperReport
+                    JasperReport subReport =
+                            JasperCompileManager.compileReport(inputStream);
+
+                    // Create temporary directory
+                    Path tempDir = Files.createTempDirectory("jasper-subreport-");
+
+                    String subReportName = whiteList.get(reportName).replace(".jrxml", ".jasper");
+
+                    // Use the exact filename expected by the main report
+                    Path tempFile = tempDir.resolve(
+                            subReportName
                     );
 
-                    Files.copy(inputStream, tempFile,
-                            StandardCopyOption.REPLACE_EXISTING);
+                    // Save compiled JasperReport
+                    JRSaver.saveObject(subReport, tempFile.toString());
 
-                    tempFile.toFile().deleteOnExit();
+                    if (!Files.exists(tempFile)) {
+                        throw new FileNotFoundException("Compiled sub report not found.");
+                    }
 
-                    parameters.put("SUBREPORT_DIR",
-                            tempFile.getParent().toString() + File.separator);
+                    parameters.put("SUBREPORT_DIR", tempDir.toString() + File.separator);
 
                     parameters.put("REPORT_CONNECTION", connection);
+
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
