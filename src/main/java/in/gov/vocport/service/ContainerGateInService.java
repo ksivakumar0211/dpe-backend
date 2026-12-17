@@ -143,4 +143,20 @@ public class ContainerGateInService {
         List<LocationInfoDto> locationInfoList = (List<LocationInfoDto>) genericProcedureRepository.callStoredProcedure("CT_DPE_PKG.CT_DPE_GATE_IN_FROM_LOC_PR", parameters, new ArrayList<LocationInfoDto>(), "LocationInfoDto");
 		result.put("success", locationInfoList);
 	}
+
+	public void getEirNumber(String eirNo, Map<String, Object> result) {
+		List<ProcedureKeyValueDTO> parameters = new ArrayList<>();
+		parameters.add(new ProcedureKeyValueDTO("p_eir", eirNo, String.class, ParameterMode.IN));
+		parameters.add(new ProcedureKeyValueDTO("p_refcur_eir_data", null, void.class, ParameterMode.REF_CURSOR));
+		List<EirDto> eirList = (List<EirDto>) genericProcedureRepository.callStoredProcedure("CT_DPE_PKG.get_eir_data_pr", parameters, new ArrayList<EirDto>(), "eirDto");
+		result.put("success", eirList);
+	}
+
+	public void getVesselNo(String voyageNo, Map<String, Object> result) {
+		List<ProcedureKeyValueDTO> parameters = new ArrayList<>();
+		parameters.add(new ProcedureKeyValueDTO("p_eir", voyageNo, String.class, ParameterMode.IN));
+		parameters.add(new ProcedureKeyValueDTO("p_refcur_eir_data", null, void.class, ParameterMode.REF_CURSOR));
+		List<VesselNumberEirDto> eirList = (List<VesselNumberEirDto>) genericProcedureRepository.callStoredProcedure("CT_DPE_PKG.get_vessel_no_eir_data_pr", parameters, new ArrayList<VesselNumberEirDto>(), "vesselNumberEirDto");
+		result.put("success", eirList);
+	}
 }

@@ -323,4 +323,18 @@ public class PageController {
 		gateInService.getFromLocation(result);
 		return result.containsKey("error") ? new ResponseEntity<>(result, HttpStatus.BAD_REQUEST) : new ResponseEntity<>(result, HttpStatus.OK);
 	}
+
+	@GetMapping("/get/eir")
+	public ResponseEntity getEirNumber(@PathVariable(required = false) String eirNo) {
+		Map<String, Object> result = new HashMap<>();
+		gateInService.getEirNumber(eirNo, result);
+		return result.containsKey("error") ? new ResponseEntity<>(result, HttpStatus.BAD_REQUEST) : new ResponseEntity<>(result, HttpStatus.OK);
+	}
+
+	@GetMapping("/get/vesselNo")
+	public ResponseEntity getVesselNo(@PathVariable String voyageNo) {
+		Map<String, Object> result = new HashMap<>();
+		gateInService.getVesselNo(voyageNo, result);
+		return result.containsKey("error") ? new ResponseEntity<>(result, HttpStatus.BAD_REQUEST) : new ResponseEntity<>(result, HttpStatus.OK);
+	}
 }
